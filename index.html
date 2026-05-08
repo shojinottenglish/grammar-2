@@ -1,0 +1,1213 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>English Grammar - 基礎英文法学習アプリ (ビジュアル版)</title>
+  
+  <!-- React & ReactDOM -->
+  <script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+  <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+  
+  <!-- Babel for JSX -->
+  <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+  
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <!-- Google Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@400;700;800&family=Noto+Sans+JP:wght@400;700;900&display=swap" rel="stylesheet">
+
+  <style>
+    body {
+      font-family: 'Noto Sans JP', sans-serif;
+      overflow: hidden; /* 画面全体のスクロールを禁止 */
+    }
+    .font-rounded {
+      font-family: 'M PLUS Rounded 1c', sans-serif;
+    }
+
+    /* Custom Animations */
+    @keyframes popIn {
+      0% { transform: scale(0.8) translateY(5px); opacity: 0; }
+      60% { transform: scale(1.02) translateY(-1px); opacity: 1; }
+      100% { transform: scale(1) translateY(0); opacity: 1; }
+    }
+    .animate-pop {
+      animation: popIn 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards;
+    }
+    
+    @keyframes slideInLeft {
+      0% { transform: translateX(-20px); opacity: 0; }
+      100% { transform: translateX(0); opacity: 1; }
+    }
+    .animate-slide-left {
+      animation: slideInLeft 0.2s ease-out forwards;
+    }
+
+    @keyframes slideInRight {
+      0% { transform: translateX(20px); opacity: 0; }
+      100% { transform: translateX(0); opacity: 1; }
+    }
+    .animate-slide-right {
+      animation: slideInRight 0.2s ease-out forwards;
+    }
+
+    .word-block-transition {
+      transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+
+    /* Custom scrollbar (極力出さない設定だが念のため) */
+    ::-webkit-scrollbar { width: 8px; height: 8px; }
+    ::-webkit-scrollbar-track { background: #f1f5f9; }
+    ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 4px; }
+    ::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+  </style>
+</head>
+<body class="bg-slate-100 text-slate-900 font-bold h-screen w-screen overflow-hidden">
+  <div id="root" class="h-full w-full"></div>
+
+  <script type="text/babel">
+    const { useState, useEffect } = React;
+
+    // --- Icons (Inline SVGs) ---
+    const BookOpen = ({ className = "" }) => <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" className={className}><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg>;
+    const PenTool = ({ className = "" }) => <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" className={className}><path d="m12 19 7-7 3 3-7 7-3-3z"/><path d="m18 13-1.5-7.5L2 2l3.5 14.5L13 18l5-5z"/><path d="m2 2 7.586 7.586"/><circle cx="11" cy="11" r="2"/></svg>;
+    const Info = ({ className = "" }) => <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" className={className}><circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/></svg>;
+    const AlertCircle = ({ className = "" }) => <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" className={className}><circle cx="12" cy="12" r="10"/><line x1="12" x2="12" y1="8" y2="12"/><line x1="12" x2="12.01" y1="16" y2="16"/></svg>;
+    const ArrowRight = ({ className = "" }) => <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" className={className}><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>;
+    const User = ({ className = "" }) => <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" className={className}><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>;
+    const Zap = ({ className = "" }) => <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" className={className}><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>;
+    const BoxIcon = ({ className = "" }) => <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" className={className}><path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"/><path d="m3.3 7 8.7 5 8.7-5"/><path d="M12 22V12"/></svg>;
+    const Star = ({ className = "" }) => <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" className={className}><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>;
+    const Clock = ({ className = "" }) => <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" className={className}><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>;
+    const FastForward = ({ className = "" }) => <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" className={className}><polygon points="13 19 22 12 13 5 13 19"/><polygon points="2 19 11 12 2 5 2 19"/></svg>;
+    const CheckCircle = ({ className = "" }) => <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" className={className}><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>;
+    const History = ({ className = "" }) => <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" className={className}><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l4 2"/></svg>;
+    const PlayCircle = ({ className = "" }) => <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" className={className}><circle cx="12" cy="12" r="10"/><polygon points="10 8 16 12 10 16 10 8"/></svg>;
+    const Sunrise = ({ className = "" }) => <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" className={className}><path d="M12 2v8"/><path d="m4.93 10.93 1.41 1.41"/><path d="M2 18h20"/><path d="M20 14h2"/><path d="m19.07 10.93-1.41 1.41"/><path d="M22 22H2"/><path d="m8 6 4-4 4 4"/><path d="M16 18a4 4 0 0 0-8 0"/></svg>;
+
+    // --- UI Components ---
+
+    const SectionTitle = ({ children, icon: Icon, color="blue" }) => {
+      const colorMap = {
+        blue: "text-blue-900 border-blue-300",
+        emerald: "text-emerald-900 border-emerald-300",
+        amber: "text-amber-900 border-amber-300",
+        rose: "text-rose-900 border-rose-300",
+        purple: "text-purple-900 border-purple-300",
+        indigo: "text-indigo-900 border-indigo-300"
+      };
+      return (
+        <h3 className={`text-xl md:text-2xl font-black border-b-4 pb-1 mb-2 flex items-center font-rounded ${colorMap[color] || colorMap.blue}`}>
+          {Icon && <Icon className="w-6 h-6 mr-2 opacity-90" />}
+          {children}
+        </h3>
+      );
+    };
+
+    const Badge = ({ text, type="default" }) => {
+      const types = {
+        default: "bg-slate-200 text-slate-800 border-slate-400",
+        danger: "bg-rose-200 text-rose-900 border-rose-500",
+        success: "bg-emerald-200 text-emerald-900 border-emerald-500",
+        warning: "bg-amber-200 text-amber-900 border-amber-500",
+        info: "bg-blue-200 text-blue-900 border-blue-500",
+        purple: "bg-purple-200 text-purple-900 border-purple-500"
+      };
+      return (
+        <span className={`text-sm px-2 py-0.5 rounded border-2 mr-2 inline-block align-middle font-mono font-black tracking-wider ${types[type]}`}>
+          {text}
+        </span>
+      );
+    };
+
+    // ハイコントラスト（教室プロジェクター向け）のWordBox
+    const WordBox = ({ type, en, ja, sub, className="", delay="0ms", size="normal" }) => {
+      const config = {
+        S: { color: "bg-rose-100 border-rose-500 text-rose-900", label: "主語(S)", icon: User },
+        V: { color: "bg-blue-100 border-blue-500 text-blue-900", label: "動詞(V)", icon: Zap },
+        O: { color: "bg-emerald-100 border-emerald-500 text-emerald-900", label: "目的語(O)", icon: BoxIcon },
+        C: { color: "bg-amber-100 border-amber-500 text-amber-900", label: "補語(C)", icon: Star },
+        M: { color: "bg-slate-100 border-slate-400 text-slate-800", label: "修飾語(M)", icon: null },
+        None: { color: "bg-white border-slate-400 text-slate-900", label: "", icon: null }
+      };
+      const { color, label, icon: Icon } = config[type] || config.None;
+      
+      const paddingClass = size === "sm" ? "p-1.5" : "p-2";
+      const minWClass = size === "sm" ? "min-w-[60px]" : "min-w-[80px]";
+      const enTextClass = size === "sm" ? "text-lg md:text-xl" : "text-xl md:text-2xl";
+      const jaTextClass = size === "sm" ? "text-[10px]" : "text-xs";
+
+      return (
+        <div 
+          className={`flex flex-col items-center justify-center ${paddingClass} border-4 rounded-lg shadow-sm ${minWClass} animate-pop word-block-transition ${color} ${className}`}
+          style={{ animationDelay: delay }}
+        >
+          {type !== 'None' && (
+            <div className="flex items-center space-x-0.5 mb-0.5 opacity-90">
+              {Icon && <Icon className="w-3 h-3" />}
+              <span className="text-[10px] font-black leading-none">{label}</span>
+            </div>
+          )}
+          <span className={`font-black ${enTextClass} font-rounded leading-none`}>{en}</span>
+          <span className={`${jaTextClass} font-black mt-1 leading-none`}>{ja}</span>
+          {sub && <span className="text-[10px] font-black mt-1 px-1.5 py-0.5 bg-white border border-slate-300 rounded-full leading-none">{sub}</span>}
+        </div>
+      );
+    };
+
+    // インプットフィールド（問題用）
+    const InputField = ({ width = "w-48", answer }) => {
+      const [value, setValue] = useState('');
+      const [isCorrect, setIsCorrect] = useState(null);
+      const [showHint, setShowHint] = useState(false);
+
+      const checkAnswer = () => {
+        if (!value) { setIsCorrect(null); return; }
+        if (!answer) return;
+        const answers = Array.isArray(answer) ? answer : [answer];
+        const normalize = (str) => String(str).replace(/[\s\.\,\?\!。、'']/g, '').toLowerCase();
+        setIsCorrect(answers.some(ans => normalize(ans) === normalize(value)));
+      };
+
+      const handleKeyDown = (e) => { if (e.key === 'Enter') checkAnswer(); };
+
+      return (
+        <span className="inline-flex items-center mx-1 my-0.5 align-middle">
+          <div className={`relative ${width}`}>
+            <input 
+              type="text" value={value}
+              onChange={(e) => { setValue(e.target.value); setIsCorrect(null); setShowHint(false); }}
+              onBlur={checkAnswer} onKeyDown={handleKeyDown}
+              className="w-full bg-white border-b-4 border-slate-300 focus:border-blue-600 text-blue-900 outline-none px-2 py-1 font-mono font-black text-lg transition-all rounded-t focus:bg-blue-50"
+              placeholder="解答を入力"
+            />
+            {showHint && (
+              <div className="absolute top-full left-0 mt-1 z-20 bg-white border-4 border-slate-800 text-slate-800 p-2 rounded-lg shadow-xl text-sm whitespace-nowrap animate-pop">
+                <div className="font-black text-xs text-blue-700 uppercase tracking-widest mb-1 border-b border-blue-100 pb-0.5">正解例</div>
+                <div className="font-rounded font-black text-lg">{Array.isArray(answer) ? answer[0] : answer}</div>
+              </div>
+            )}
+          </div>
+          
+          {isCorrect === true && <span className="text-xl text-emerald-600 font-black ml-2 animate-pop">○</span>}
+          {isCorrect === false && (
+            <div className="flex items-center ml-2 animate-pop">
+              <span className="text-2xl text-rose-600 font-black mr-1">×</span>
+              {answer && (
+                <button onClick={() => setShowHint(!showHint)} className="text-sm text-rose-800 font-black bg-rose-200 hover:bg-rose-300 rounded-full w-6 h-6 flex items-center justify-center transition-colors border-2 border-rose-400">
+                  ?
+                </button>
+              )}
+            </div>
+          )}
+        </span>
+      );
+    };
+
+    // 2カラムレイアウト用ラッパー (横長スクリーン最適化)
+    // 左側(Visual)を狭く(35%)、右側(Text)を広く(65%)して英語を横1行で表示させる
+    const SplitScreen = ({ visual, text }) => (
+      <div className="flex flex-col md:flex-row h-full gap-3 overflow-hidden">
+        {/* Left Panel: Visual/Interactive (35%) */}
+        <div className="w-full md:w-[35%] flex flex-col justify-center items-center bg-white rounded-xl border-4 border-slate-300 p-2 relative overflow-y-auto custom-scrollbar shadow-sm">
+           {visual}
+        </div>
+        {/* Right Panel: Explanations/Text (65%) */}
+        <div className="w-full md:w-[65%] flex flex-col space-y-2 overflow-y-auto custom-scrollbar pr-2 text-lg leading-snug">
+          {text}
+        </div>
+      </div>
+    );
+
+    // --- Interactive Visual Components ---
+
+    // Timeline Graphic for Tenses
+    const TimelineGraphic = ({ past="", present="", future="", highlight="present", currentAction=false, type="point" }) => {
+      // type: "point" (一時点), "continuous" (進行形/波), "habit" (反復), "perfect" (完了/矢印)
+      return (
+        <div className="w-full max-w-sm my-1 relative scale-90 transform-origin-center">
+          <div className="flex justify-between text-xs font-black text-slate-400 mb-1 px-2 uppercase tracking-widest">
+            <span className={highlight === 'past' ? 'text-rose-600' : ''}>Past</span>
+            <span className={highlight === 'present' ? 'text-blue-600' : ''}>Now</span>
+            <span className={highlight === 'future' ? 'text-amber-600' : ''}>Future</span>
+          </div>
+          
+          <div className="relative h-12 flex items-center">
+            {/* Base Timeline Line */}
+            <div className="absolute w-full h-2 bg-slate-300 rounded-full shadow-inner"></div>
+            
+            {/* Timeline markers */}
+            <div className="absolute left-[10%] w-3 h-3 rounded-full bg-slate-400 -translate-y-1/2 top-1/2"></div>
+            <div className={`absolute left-1/2 w-4 h-4 rounded-full -translate-x-1/2 -translate-y-1/2 top-1/2 ${highlight === 'present' ? 'bg-blue-600 ring-4 ring-blue-200' : 'bg-slate-400'}`}></div>
+            <div className="absolute right-[10%] w-3 h-3 rounded-full bg-slate-400 -translate-y-1/2 top-1/2"></div>
+
+            {/* Past Highlight (Point) */}
+            {(highlight === 'past' || type === 'past_perfect_point') && (type === 'point' || type === 'past_perfect_point') && (
+              <div className={`absolute text-rose-600 font-black animate-pop ${type === 'past_perfect_point' ? 'left-[5%]' : 'left-[20%]'}`}>
+                 <div className="w-5 h-5 rounded-full bg-rose-600 shadow-md ring-4 ring-rose-200 absolute -top-2.5 -left-2.5"></div>
+              </div>
+            )}
+
+            {/* Present Highlight (Habit) */}
+            {highlight === 'present' && type === 'habit' && (
+              <div className="absolute left-1/4 right-1/4 h-6 top-1/2 -translate-y-1/2 flex justify-around items-center">
+                <div className="w-2.5 h-2.5 rounded-full bg-blue-600 animate-pulse"></div>
+                <div className="w-2.5 h-2.5 rounded-full bg-blue-600 animate-pulse" style={{animationDelay: '0.2s'}}></div>
+                <div className="w-2.5 h-2.5 rounded-full bg-blue-600 animate-pulse" style={{animationDelay: '0.4s'}}></div>
+                <div className="w-2.5 h-2.5 rounded-full bg-blue-600 animate-pulse" style={{animationDelay: '0.6s'}}></div>
+              </div>
+            )}
+
+            {/* Continuous (Wave) */}
+            {type === 'continuous' && (
+               <div className={`absolute h-3 opacity-70 rounded-full top-1/2 -translate-y-1/2 animate-pulse
+                  ${highlight === 'present' ? 'left-[40%] right-[40%] bg-blue-500' : ''}
+                  ${highlight === 'past' ? 'left-[10%] right-[60%] bg-rose-500' : ''}
+                  ${highlight === 'future' ? 'left-[60%] right-[10%] bg-amber-500' : ''}
+               `}></div>
+            )}
+
+            {/* Future Highlight (Point) */}
+            {highlight === 'future' && type === 'point' && (
+              <div className="absolute right-[20%] text-amber-500 font-black animate-pop">
+                 <div className="w-5 h-5 rounded-full bg-amber-500 shadow-md ring-4 ring-amber-200 absolute -top-2.5 -left-2.5"></div>
+              </div>
+            )}
+            
+            {/* Perfect Tense (Arrow) */}
+            {type === 'perfect' && (
+              <div className={`absolute h-6 top-1/2 -translate-y-full border-t-[4px] border-r-[4px] rounded-tr-xl
+                 ${highlight === 'present' ? 'left-[20%] w-[30%] border-emerald-500' : ''}
+                 ${highlight === 'past' ? 'left-[5%] w-[15%] border-rose-500' : ''}
+                 ${highlight === 'future' ? 'left-[50%] w-[30%] border-amber-500' : ''}
+              `}>
+                 <div className={`absolute -right-1.5 -bottom-1.5 w-0 h-0 border-l-[6px] border-l-transparent border-r-[6px] border-r-transparent border-t-[8px]
+                    ${highlight === 'present' ? 'border-t-emerald-500' : ''}
+                    ${highlight === 'past' ? 'border-t-rose-500' : ''}
+                    ${highlight === 'future' ? 'border-t-amber-500' : ''}
+                 `}></div>
+              </div>
+            )}
+          </div>
+          
+          <div className="flex justify-between text-sm font-black text-slate-800 mt-1 px-1">
+            <span className={highlight === 'past' ? 'text-rose-700 bg-rose-100 px-1 rounded border-2 border-rose-300' : ''}>{past}</span>
+            <span className={highlight === 'present' ? 'text-blue-700 bg-blue-100 px-1 rounded border-2 border-blue-300' : ''}>{present}</span>
+            <span className={highlight === 'future' ? 'text-amber-700 bg-amber-100 px-1 rounded border-2 border-amber-300' : ''}>{future}</span>
+          </div>
+        </div>
+      );
+    }
+
+    // --- LESSON CONTENTS (Lesson 4 to 7) ---
+
+    const Lesson4Exp = () => {
+      const [page, setPage] = useState(1);
+
+      const renderVisual = () => {
+        if (page === 1) return (
+          <div className="w-full flex flex-col items-center">
+            <TimelineGraphic highlight="present" type="habit" past="" present="事実・習慣" future="" />
+            <div className="w-full mt-2 space-y-2 px-2">
+              <div className="bg-slate-100 border-4 border-slate-300 p-2 rounded-xl flex items-center justify-between">
+                <div>
+                  <Badge text="状態動詞" type="default" />
+                  <p className="text-xs font-black text-slate-600 mt-0.5">ある程度の期間続く</p>
+                </div>
+                <WordBox type="V" en="love" ja="愛している" size="sm" className="shadow-none m-0 scale-90" />
+              </div>
+              <div className="bg-blue-50 border-4 border-blue-300 p-2 rounded-xl flex items-center justify-between">
+                <div>
+                  <Badge text="動作動詞" type="info" />
+                  <p className="text-xs font-black text-blue-800 mt-0.5">反復的・習慣的</p>
+                </div>
+                <div className="flex flex-col items-center">
+                  <span className="text-xs font-black text-blue-600">usually</span>
+                  <WordBox type="V" en="eat" ja="食べる" size="sm" className="shadow-none m-0 scale-90" />
+                </div>
+              </div>
+            </div>
+          </div>
+        );
+        if (page === 2) return (
+           <div className="w-full flex flex-col items-center">
+            <TimelineGraphic highlight="present" type="continuous" past="" present="まさに今！" future="" />
+            <div className="bg-emerald-50 border-4 border-emerald-400 p-3 rounded-xl mt-4 w-full">
+              <h4 className="font-black text-emerald-900 mb-2 text-center flex justify-center items-center"><PlayCircle className="w-5 h-5 mr-1"/>現在進行形</h4>
+              <div className="flex items-center justify-center space-x-1 bg-white p-2 rounded-xl border-4 border-emerald-200">
+                <WordBox type="S" en="She" ja="彼女は" size="sm" />
+                <div className="flex items-center bg-emerald-100 border-4 border-emerald-400 rounded-xl p-0.5">
+                  <span className="font-black text-emerald-800 text-lg mx-1">is</span>
+                  <WordBox type="V" en="playing" ja="している" size="sm" className="border-none shadow-none bg-transparent" />
+                </div>
+                <WordBox type="M" en="now" ja="今" size="sm" />
+              </div>
+            </div>
+          </div>
+        );
+        if (page === 3) return (
+          <div className="w-full flex flex-col items-center">
+            <TimelineGraphic highlight="past" type="point" past="1回きり" present="現在" future="" />
+            <div className="bg-rose-50 border-4 border-rose-400 p-3 rounded-xl mt-4 w-full">
+              <Badge text="過去の出来事・習慣" type="danger" />
+              <div className="mt-2 flex items-center justify-center space-x-1">
+                <WordBox type="S" en="He" ja="彼は" size="sm" />
+                <WordBox type="V" en="played" ja="した" size="sm" />
+                <WordBox type="M" en="last week" ja="先週" size="sm" />
+              </div>
+            </div>
+          </div>
+        );
+        if (page === 4) return (
+          <div className="w-full flex flex-col items-center">
+            <TimelineGraphic highlight="past" type="continuous" past="過去のある時" present="現在" future="" />
+            <div className="bg-purple-50 border-4 border-purple-400 p-3 rounded-xl mt-4 w-full">
+              <Badge text="過去進行形" type="purple" />
+              <div className="flex items-center justify-center space-x-1 bg-white p-2 rounded-xl border-4 border-purple-200 mt-2">
+                <WordBox type="S" en="She" ja="彼女は" size="sm" />
+                <div className="flex items-center bg-purple-100 border-4 border-purple-400 rounded-xl p-0.5">
+                  <span className="font-black text-purple-800 text-lg mx-1">was</span>
+                  <WordBox type="V" en="playing" ja="していた" size="sm" className="border-none shadow-none bg-transparent" />
+                </div>
+              </div>
+            </div>
+          </div>
+        );
+      };
+
+      const renderText = () => {
+        if (page === 1) return (
+          <>
+            <SectionTitle icon={Clock} color="blue">A 現在形</SectionTitle>
+            <div className="bg-white p-3 rounded-xl border-4 border-slate-200 shadow-sm space-y-2">
+              <div>
+                <h4 className="font-black text-slate-800 text-lg border-b-2 border-slate-100">■ 状態動詞</h4>
+                <p className="font-bold text-slate-700 text-sm">ある程度の時間の幅を持った「現在の状態」。</p>
+                <div className="font-mono font-black text-xl text-blue-800 bg-slate-50 p-1.5 rounded-lg border border-slate-200 whitespace-nowrap overflow-x-auto">
+                  I love you.
+                </div>
+                <p className="text-xs text-slate-500 font-bold">be, belong, have, know, believe, like, love 等</p>
+              </div>
+              <div className="border-t-4 border-slate-100 pt-2">
+                <h4 className="font-black text-slate-800 text-lg border-b-2 border-slate-100">■ 動作動詞</h4>
+                <p className="font-bold text-slate-700 text-sm">現在の習慣的・反復的動作。<code className="bg-slate-100 px-1 text-blue-700">usually</code> などと。</p>
+                <div className="font-mono font-black text-xl text-blue-800 bg-slate-50 p-1.5 rounded-lg border border-slate-200 whitespace-nowrap overflow-x-auto">
+                  I usually eat bread for breakfast.
+                </div>
+              </div>
+              <div className="border-t-4 border-slate-100 pt-2">
+                <h4 className="font-black text-slate-800 text-lg border-b-2 border-slate-100">■ 普遍の真理</h4>
+                <div className="font-mono font-black text-xl text-blue-800 bg-slate-50 p-1.5 rounded-lg border border-slate-200 whitespace-nowrap overflow-x-auto">
+                  The sun rises in the east.
+                </div>
+              </div>
+            </div>
+          </>
+        );
+        if (page === 2) return (
+          <>
+            <SectionTitle icon={PlayCircle} color="emerald">B 現在進行形</SectionTitle>
+            <p className="font-black text-slate-700 text-sm mb-1">形： <span className="text-emerald-700 bg-emerald-50 px-1 rounded border-2 border-emerald-200 font-mono">am/are/is + doing</span></p>
+            
+            <div className="bg-white p-3 rounded-xl border-4 border-slate-200 shadow-sm space-y-3">
+              <div>
+                <h4 className="font-black text-emerald-800 text-lg">■ 今まさに行われている動作</h4>
+                <div className="font-mono font-black text-xl text-slate-800 bg-slate-50 p-2 rounded-lg border-2 border-slate-200 whitespace-nowrap overflow-x-auto">
+                  She <span className="text-emerald-600">is playing</span> tennis now.
+                </div>
+              </div>
+              <div className="border-t-4 border-slate-100 pt-2">
+                <h4 className="font-black text-emerald-800 text-lg">■ ある期間に繰り返されている動作</h4>
+                <div className="font-mono font-black text-xl text-slate-800 bg-slate-50 p-2 rounded-lg border-2 border-slate-200 whitespace-nowrap overflow-x-auto">
+                  She <span className="text-emerald-600">is playing</span> tennis these days.
+                </div>
+              </div>
+            </div>
+            <div className="mt-2 bg-rose-50 border-4 border-rose-300 p-2 rounded-xl">
+               <p className="text-sm font-bold text-slate-700"><span className="font-black text-rose-800 flex items-center inline-flex"><AlertCircle className="w-4 h-4 mr-1"/> 注意：</span>進行形になるのは原則として動作動詞のみ！knowやhaveなどの<span className="text-rose-600 font-black">状態動詞は進行形にならない</span>。</p>
+            </div>
+          </>
+        );
+        if (page === 3) return (
+          <>
+            <SectionTitle icon={History} color="rose">C 過去形</SectionTitle>
+            <div className="bg-white p-3 rounded-xl border-4 border-slate-200 shadow-sm space-y-3">
+              <div>
+                <h4 className="font-black text-rose-800 text-lg border-b-2 border-rose-100">■ 過去の状態 [状態動詞]</h4>
+                <p className="font-bold text-slate-700 text-sm">「(過去に)～だった」</p>
+                <div className="font-mono font-black text-xl text-slate-800 bg-slate-50 p-1.5 rounded-lg border-2 border-slate-200 whitespace-nowrap overflow-x-auto">
+                  I <span className="text-rose-600">loved</span> him.
+                </div>
+              </div>
+              <div>
+                <h4 className="font-black text-rose-800 text-lg border-b-2 border-rose-100">■ 過去の1回きりの動作 [動作動詞]</h4>
+                <p className="font-bold text-slate-700 text-sm">last weekなどと一緒に使う。</p>
+                <div className="font-mono font-black text-xl text-slate-800 bg-slate-50 p-1.5 rounded-lg border-2 border-slate-200 whitespace-nowrap overflow-x-auto">
+                  He <span className="text-rose-600">played</span> baseball last week.
+                </div>
+              </div>
+              <div>
+                <h4 className="font-black text-rose-800 text-lg border-b-2 border-rose-100">■ 過去の習慣的動作 [動作動詞]</h4>
+                <p className="font-bold text-slate-700 text-sm">usuallyなどを伴う。</p>
+                <div className="font-mono font-black text-xl text-slate-800 bg-slate-50 p-1.5 rounded-lg border-2 border-slate-200 whitespace-nowrap overflow-x-auto">
+                  He usually <span className="text-rose-600">played</span> soccer.
+                </div>
+              </div>
+            </div>
+          </>
+        );
+        if (page === 4) return (
+          <>
+            <SectionTitle icon={PlayCircle} color="purple">D 過去進行形</SectionTitle>
+            <p className="font-black text-slate-700 text-sm mb-1">形： <span className="text-purple-700 bg-purple-50 px-1 rounded border-2 border-purple-200 font-mono">was/were + doing</span></p>
+            <div className="bg-white p-3 rounded-xl border-4 border-slate-200 shadow-sm space-y-3">
+              <div>
+                <h4 className="font-black text-purple-800 text-lg border-b-2 border-purple-100">■ 過去のある時点で行われていた動作</h4>
+                <div className="font-mono font-black text-xl text-slate-800 bg-slate-50 p-2 rounded-lg border-2 border-slate-200 whitespace-nowrap overflow-x-auto">
+                  She <span className="text-purple-600">was playing</span> tennis around 4 p.m.
+                </div>
+              </div>
+              <div className="border-t-4 border-slate-100 pt-2">
+                <h4 className="font-black text-purple-800 text-lg border-b-2 border-purple-100">■ 過去のある期間に繰り返されていた動作</h4>
+                <div className="font-mono font-black text-xl text-slate-800 bg-slate-50 p-2 rounded-lg border-2 border-slate-200 whitespace-nowrap overflow-x-auto">
+                  He <span className="text-purple-600">was taking</span> pictures while traveling.
+                </div>
+              </div>
+            </div>
+          </>
+        );
+      };
+
+      return (
+        <div className="flex flex-col h-full overflow-hidden">
+          <div className="flex space-x-2 mb-2 shrink-0 overflow-x-auto pb-1">
+            {['1.現在形', '2.現在進行形', '3.過去形', '4.過去進行形'].map((title, i) => (
+              <button key={i} onClick={() => setPage(i + 1)}
+                className={`whitespace-nowrap px-3 py-1.5 rounded-lg font-black text-sm transition-all border-4 ${page === i + 1 ? 'bg-blue-700 text-white border-blue-900 shadow-sm' : 'bg-white text-slate-500 border-slate-300'}`}>
+                {title}
+              </button>
+            ))}
+          </div>
+          <div className="flex-1 overflow-hidden">
+             <SplitScreen visual={renderVisual()} text={renderText()} />
+          </div>
+        </div>
+      );
+    };
+
+    const Lesson4Ex = () => (
+      <div className="h-full w-full overflow-y-auto custom-scrollbar pr-2 pb-10 space-y-6">
+        <section className="bg-white p-4 rounded-xl border-4 border-slate-300 shadow-sm">
+          <h3 className="font-black text-xl mb-3 text-blue-900 flex items-center border-b-4 border-slate-100 pb-2">
+            <PenTool className="w-6 h-6 mr-2" /> １ （　）内から適切なほうを選びなさい。
+          </h3>
+          <ol className="list-decimal pl-6 space-y-3 font-bold text-slate-800 text-lg">
+            <li>Ann ( takes / is taking ) a walk in the park every morning. <InputField width="w-32" answer="takes" /></li>
+            <li>Water ( boils / is boiling ) at 100℃. <InputField width="w-32" answer="boils" /></li>
+            <li>She ( talks / is talking ) on the phone now. <InputField width="w-32" answer="is talking" /></li>
+            <li>I ( buy / am buying ) books on the Internet once a week. <InputField width="w-32" answer="buy" /></li>
+            <li>Do you know the saying “Knowledge ( is / was ) power”? <InputField width="w-32" answer="is" /></li>
+          </ol>
+        </section>
+
+        <section className="bg-white p-4 rounded-xl border-4 border-slate-300 shadow-sm">
+          <h3 className="font-black text-xl mb-3 text-blue-900 flex items-center border-b-4 border-slate-100 pb-2">
+            <PenTool className="w-6 h-6 mr-2" /> ２ 日本語に合うように，（　）に適切な語を入れなさい。
+          </h3>
+          <ol className="list-decimal pl-6 space-y-3 font-bold text-slate-800 text-lg">
+            <li>私はいつも８時間寝る。<br/>I <InputField answer={["always sleep", "usually sleep"]} /> for eight hours.</li>
+            <li>私の父はスマートフォンを２台持っている。<br/><InputField answer="My father has" /> two smartphones.</li>
+            <li>サナは日本映画があまり好きではない。<br/>Sana <InputField answer="doesn't like" /> Japanese movies very much.</li>
+            <li>あなたは最近数学を一生懸命勉強していますか。<br/><InputField answer="Are you studying" /> math so hard these days?</li>
+          </ol>
+        </section>
+
+        <section className="bg-white p-4 rounded-xl border-4 border-slate-300 shadow-sm">
+          <h3 className="font-black text-xl mb-3 text-blue-900 flex items-center border-b-4 border-slate-100 pb-2">
+            <PenTool className="w-6 h-6 mr-2" /> ３ 語句を並べかえて，英文を完成させなさい。（不要な語が１つ）
+          </h3>
+          <ol className="list-decimal pl-6 space-y-3 font-bold text-slate-800 text-lg">
+            <li>( Tom / passed / passes / the exam ) last week. <br/><InputField width="w-full" answer="Tom passed the exam" /></li>
+            <li>( Bill / going / went / fishing / often ) with his friends when he was a child. <br/><InputField width="w-full" answer="Bill often went fishing" /></li>
+            <li>My younger sister ( was / in / a / reading / reads / novel ) the living room last night. <br/><InputField width="w-full" answer="was reading a novel in" /></li>
+            <li>Masahiro Tanaka once ( belongs/ belonged / the / New York Yankees / to ). <br/><InputField width="w-full" answer="belonged to the New York Yankees" /></li>
+            <li>When I entered the hall, ( making / makes / was / a / Steven / speech ). <br/><InputField width="w-full" answer="Steven was making a speech" /></li>
+          </ol>
+        </section>
+
+        <section className="bg-white p-4 rounded-xl border-4 border-slate-300 shadow-sm">
+          <h3 className="font-black text-xl mb-3 text-blue-900 flex items-center border-b-4 border-slate-100 pb-2">
+            <PenTool className="w-6 h-6 mr-2" /> ４ 日本語に合うように，下線部に適切な語句を補いなさい。
+          </h3>
+          <ol className="list-decimal pl-6 space-y-3 font-bold text-slate-800 text-lg">
+            <li>この頃，葉っぱが紅葉してきている。<br/>Leaves <InputField answer="are turning" /> red these days.</li>
+            <li>太陽は東から昇ります。<br/>The sun <InputField answer="rises" /> in the east.</li>
+            <li>私は彼の話を信じている。<br/>I <InputField answer={["believe him", "believe his story"]} />.</li>
+            <li>今朝起きたら，雨が降っていました。<br/>When I got up this morning, <InputField answer="it was raining" />.</li>
+            <li>彼は車の運転中，音楽を聞いていた。<br/>He was listening to music while <InputField answer={["he was driving", "driving"]} />.</li>
+          </ol>
+        </section>
+      </div>
+    );
+
+    const Lesson5Exp = () => {
+      const [page, setPage] = useState(1);
+
+      const renderVisual = () => {
+        if (page === 1) return (
+          <div className="w-full flex flex-col items-center">
+            <TimelineGraphic highlight="future" type="point" past="" present="現在" future="未来" />
+            <div className="w-full mt-4 space-y-2 px-2">
+              <div className="bg-blue-50 border-4 border-blue-400 p-3 rounded-xl flex items-center">
+                <Badge text="will" type="info" />
+                <span className="text-sm font-black text-blue-900">予測 / その場で決めた意志</span>
+              </div>
+              <div className="bg-emerald-50 border-4 border-emerald-400 p-3 rounded-xl flex items-center">
+                <Badge text="be going to" type="success" />
+                <span className="text-sm font-black text-emerald-900">予定 / 状況からの予測</span>
+              </div>
+            </div>
+          </div>
+        );
+        if (page === 2) return (
+           <div className="w-full flex flex-col items-center">
+            <TimelineGraphic highlight="future" type="continuous" past="" present="現在" future="未来のある時" />
+            <div className="bg-purple-50 border-4 border-purple-400 p-4 rounded-xl mt-4 w-full text-center">
+              <h4 className="font-black text-purple-900 mb-1 text-lg">未来進行形</h4>
+              <p className="text-sm font-bold text-purple-700 mb-2">「その時間は〜しているだろう」</p>
+              <div className="inline-block bg-white p-2 rounded-xl border-4 border-purple-200 text-2xl font-black font-mono text-purple-800">
+                will be doing
+              </div>
+            </div>
+          </div>
+        );
+        if (page === 3) return (
+          <div className="w-full flex flex-col items-center">
+             <div className="bg-amber-100 border-[6px] border-amber-500 p-4 rounded-2xl w-full relative shadow-sm mt-4">
+                <div className="absolute -top-4 left-1/2 -translate-x-1/2 bg-amber-600 text-white font-black px-4 py-1 rounded-full text-sm border-2 border-white whitespace-nowrap">超重要ルール！</div>
+                <div className="text-center font-black text-lg text-amber-900 mt-4 mb-3 leading-snug">
+                  時や条件の<span className="bg-white px-1 rounded text-rose-600 border-2 border-rose-200">副詞節</span>の中は<br/>未来のことでも<span className="text-2xl text-rose-600 border-b-4 border-rose-600 ml-1">現在形</span>！
+                </div>
+                <div className="bg-white p-2 rounded-xl border-4 border-amber-300 text-center">
+                  <Badge text="If" type="warning" />
+                  <div className="font-mono font-black text-xl text-slate-800 mt-1">
+                    If it <span className="text-rose-600 line-through text-base mx-1">will rain</span> <span className="text-rose-600 text-2xl">rains</span>
+                  </div>
+                </div>
+             </div>
+          </div>
+        );
+      };
+
+      const renderText = () => {
+        if (page === 1) return (
+          <>
+            <SectionTitle icon={FastForward} color="blue">A 未来を表す表現</SectionTitle>
+            <div className="bg-white p-3 rounded-xl border-4 border-slate-200 shadow-sm space-y-3">
+              <div>
+                <h4 className="font-black text-blue-800 text-lg border-b-2 border-blue-100">■ will</h4>
+                <p className="font-bold text-slate-700 text-sm">① <span className="text-blue-600">単純未来</span>：予測や自然の成り行き。<br/>② <span className="text-blue-600">意志未来</span>：その場で決めた意志。</p>
+                <div className="font-mono font-black text-xl text-slate-800 bg-slate-50 p-1.5 rounded-lg border-2 border-slate-200 mt-1 whitespace-nowrap overflow-x-auto">
+                  I <span className="text-blue-600">will</span> call you tonight.
+                </div>
+              </div>
+              <div className="border-t-4 border-slate-100 pt-2">
+                <h4 className="font-black text-emerald-800 text-lg border-b-2 border-emerald-100">■ be going to</h4>
+                <p className="font-bold text-slate-700 text-sm">① <span className="text-emerald-600">予定・計画</span>：前々から計画していたこと。<br/>② <span className="text-emerald-600">予測</span>：状況から確実に起こりそうなこと。</p>
+                <div className="font-mono font-black text-xl text-slate-800 bg-slate-50 p-1.5 rounded-lg border-2 border-slate-200 mt-1 whitespace-nowrap overflow-x-auto">
+                  I<span className="text-emerald-600">'m going to</span> go shopping tomorrow.
+                </div>
+              </div>
+            </div>
+          </>
+        );
+        if (page === 2) return (
+          <>
+            <SectionTitle icon={PlayCircle} color="purple">B 未来進行形 / D 注意</SectionTitle>
+            <div className="bg-white p-3 rounded-xl border-4 border-slate-200 shadow-sm space-y-3">
+              <div>
+                <h4 className="font-black text-purple-800 text-lg border-b-2 border-purple-100">■ 未来進行形 (will be doing)</h4>
+                <div className="font-mono font-black text-xl text-slate-800 bg-slate-50 p-2 rounded-lg border-2 border-slate-200 whitespace-nowrap overflow-x-auto">
+                  I <span className="text-purple-600">will be meeting</span> him.
+                </div>
+              </div>
+              <div className="border-t-4 border-slate-100 pt-2">
+                <h4 className="font-black text-rose-800 text-lg border-b-2 border-rose-100">■ 進行形の注意すべき用法</h4>
+                <ul className="text-sm font-bold text-slate-700">
+                  <li>・<span className="font-mono text-rose-600">always doing</span>：いつも〜してばかり(不満)</li>
+                  <li>・<span className="font-mono text-rose-600">become/die + doing</span>：〜しかけている</li>
+                </ul>
+              </div>
+              <div className="border-t-4 border-slate-100 pt-2">
+                <h4 className="font-black text-slate-800 text-lg border-b-2 border-slate-100">■ 現在形/現在進行形で表す未来</h4>
+                <p className="text-sm font-bold text-slate-700">進行形＝具体的な準備が進む予定。現在形＝確定した予定。</p>
+              </div>
+            </div>
+          </>
+        );
+        if (page === 3) return (
+          <>
+            <SectionTitle icon={AlertCircle} color="amber">C 時や条件の副詞節</SectionTitle>
+            <div className="bg-white p-3 rounded-xl border-4 border-slate-200 shadow-sm space-y-3">
+              <div>
+                <h4 className="font-black text-amber-800 text-lg border-b-2 border-amber-100">■ if や when のカタマリの中</h4>
+                <p className="font-bold text-slate-700 text-sm mb-1">未来のことでも現在形を使う！ (until, before等も)</p>
+                <div className="font-mono font-black text-xl text-slate-800 bg-slate-50 p-2 rounded-lg border-2 border-slate-200 whitespace-nowrap overflow-x-auto">
+                  <span className="text-amber-600">If</span> it <span className="text-rose-600">rains</span> tomorrow, we will stay home.
+                </div>
+              </div>
+              <div className="bg-rose-50 border-4 border-rose-300 p-2 rounded-xl">
+                <p className="text-sm font-bold text-slate-700"><span className="font-black text-rose-800 flex items-center inline-flex"><AlertCircle className="w-4 h-4 mr-1"/> 注意：</span>whenやifが「名詞節（S,O,Cになる）」を作る時は、普通に <span className="text-rose-600 font-black">will を使う</span>。<br/>I don't know <span className="underline decoration-rose-400">when he <b>will</b> be back.</span></p>
+              </div>
+            </div>
+          </>
+        );
+      };
+
+      return (
+        <div className="flex flex-col h-full overflow-hidden">
+          <div className="flex space-x-2 mb-2 shrink-0 overflow-x-auto pb-1">
+            {['1.未来表現', '2.未来進行形/注意', '3.時・条件の副詞節'].map((title, i) => (
+              <button key={i} onClick={() => setPage(i + 1)}
+                className={`whitespace-nowrap px-3 py-1.5 rounded-lg font-black text-sm transition-all border-4 ${page === i + 1 ? 'bg-blue-700 text-white border-blue-900 shadow-sm' : 'bg-white text-slate-500 border-slate-300'}`}>
+                {title}
+              </button>
+            ))}
+          </div>
+          <div className="flex-1 overflow-hidden">
+             <SplitScreen visual={renderVisual()} text={renderText()} />
+          </div>
+        </div>
+      );
+    };
+
+    const Lesson5Ex = () => (
+      <div className="h-full w-full overflow-y-auto custom-scrollbar pr-2 pb-10 space-y-6">
+        <section className="bg-white p-4 rounded-xl border-4 border-slate-300 shadow-sm">
+          <h3 className="font-black text-xl mb-3 text-blue-900 flex items-center border-b-4 border-slate-100 pb-2">
+            <PenTool className="w-6 h-6 mr-2" /> １ 日本語に合うように，（　）に適切な語を入れなさい。
+          </h3>
+          <ol className="list-decimal pl-6 space-y-3 font-bold text-slate-800 text-lg">
+            <li>彼の娘は来年，看護師になります。<br/>His daughter <InputField answer="will be" /> a nurse next year.</li>
+            <li>今夜は父が夕食を作る予定です。<br/>My father <InputField answer="is going to" /> cook dinner tonight.</li>
+            <li>ボブ，急ぎなさい。学校に遅刻しますよ。<br/>Hurry up, Bob. You <InputField answer={["are going to", "will"]} /> be late for school.</li>
+            <li>私は明日の今ごろ，大阪に向けて車を運転しているだろう。<br/>I <InputField answer="will be driving" /> to Osaka about this time tomorrow.</li>
+            <li>来年の今頃は，私はこの町で働いているでしょう。<br/>This time next year, I’ll <InputField answer="be working" /> in this city.</li>
+          </ol>
+        </section>
+
+        <section className="bg-white p-4 rounded-xl border-4 border-slate-300 shadow-sm">
+          <h3 className="font-black text-xl mb-3 text-blue-900 flex items-center border-b-4 border-slate-100 pb-2">
+            <PenTool className="w-6 h-6 mr-2" /> ２ （　）内から適切なものを選びなさい。
+          </h3>
+          <ol className="list-decimal pl-6 space-y-3 font-bold text-slate-800 text-lg">
+            <li>Call me when she ( come / comes / came ) here. <InputField width="w-32" answer="comes" /></li>
+            <li>I ( will move / move / moved ) to Tokyo after I get married. <InputField width="w-32" answer="will move" /></li>
+            <li>If I meet Tom tomorrow, I ( tell / will tell / am telling ) him about it. <InputField width="w-32" answer="will tell" /></li>
+            <li>As soon as I ( receive / received / will receive ) the picture, I will send it to you. <InputField width="w-32" answer="receive" /></li>
+            <li>I'll be at home until he ( calls / will call / call ) me. <InputField width="w-32" answer="calls" /></li>
+          </ol>
+        </section>
+
+        <section className="bg-white p-4 rounded-xl border-4 border-slate-300 shadow-sm">
+          <h3 className="font-black text-xl mb-3 text-blue-900 flex items-center border-b-4 border-slate-100 pb-2">
+            <PenTool className="w-6 h-6 mr-2" /> ３ 次の英文を日本語に直しなさい。
+          </h3>
+          <ol className="list-decimal pl-6 space-y-3 font-bold text-slate-800 text-lg">
+            <li>He is recovering from the sickness. <br/><InputField width="w-full" answer={["彼は病気から回復しつつある", "彼は病気から回復しかけている"]} /></li>
+            <li>She is always reading comic books. <br/><InputField width="w-full" answer={["彼女はいつも漫画ばかり読んでいる"]} /></li>
+            <li>School starts next Thursday. <br/><InputField width="w-full" answer={["学校は次の木曜日に始まる", "学校は来週の木曜日に始まる"]} /></li>
+            <li>The old tiger is dying. <br/><InputField width="w-full" answer={["その年老いたトラは死にかけている"]} /></li>
+          </ol>
+        </section>
+
+        <section className="bg-white p-4 rounded-xl border-4 border-slate-300 shadow-sm">
+          <h3 className="font-black text-xl mb-3 text-blue-900 flex items-center border-b-4 border-slate-100 pb-2">
+            <PenTool className="w-6 h-6 mr-2" /> ４ （　）内の語句を並べかえて，英文を完成させなさい。
+          </h3>
+          <ol className="list-decimal pl-6 space-y-3 font-bold text-slate-800 text-lg">
+            <li>( is / he / pass / the entrance examination / going / to ). <br/><InputField width="w-full" answer="He is going to pass the entrance examination" /></li>
+            <li>( in / are / to / they / the concert / going ) the Tokyo Dome tomorrow? <br/><InputField width="w-full" answer="Are they going to the concert in" /></li>
+            <li>I ( finish / go out / after / will / I ) lunch. <br/><InputField width="w-full" answer="will go out after I finish" /></li>
+            <li>( always / is / the / crying / child ). <br/><InputField width="w-full" answer="The child is always crying" /></li>
+          </ol>
+        </section>
+      </div>
+    );
+
+    const Lesson6Exp = () => {
+      const [page, setPage] = useState(1);
+
+      const renderVisual = () => {
+        if (page === 1) return (
+          <div className="w-full flex flex-col items-center">
+            <TimelineGraphic highlight="present" type="perfect" past="過去" present="現在に影響" future="" />
+            <div className="bg-emerald-50 border-4 border-emerald-400 p-3 rounded-xl mt-4 w-full text-center">
+              <h4 className="font-black text-emerald-900 text-lg border-b-2 border-emerald-200 pb-1 mb-2">現在完了形の形</h4>
+              <div className="flex items-center justify-center space-x-2">
+                 <span className="font-black text-2xl text-emerald-700 font-mono">have</span>
+                 <span className="font-black text-2xl text-slate-400">+</span>
+                 <span className="font-black text-2xl text-emerald-700 font-mono">V(p.p.)</span>
+              </div>
+            </div>
+            <div className="flex w-full mt-2 space-x-2">
+              <div className="flex-1 bg-white border-4 border-blue-300 py-1 rounded-xl text-center shadow-sm"><Badge text="完了・結果" type="info" /></div>
+              <div className="flex-1 bg-white border-4 border-rose-300 py-1 rounded-xl text-center shadow-sm"><Badge text="経験" type="danger" /></div>
+            </div>
+          </div>
+        );
+        if (page === 2) return (
+           <div className="w-full flex flex-col items-center">
+             <TimelineGraphic highlight="present" type="perfect" past="過去から" present="今までずっと" future="" />
+             <div className="bg-white border-4 border-amber-300 p-3 rounded-xl w-full mt-4">
+                <Badge text="状態の継続" type="warning" />
+                <div className="font-mono font-black text-slate-800 text-xl bg-amber-50 p-2 rounded-lg border-2 border-amber-200 mt-1 text-center">
+                  <span className="text-amber-600">has lived</span>
+                </div>
+             </div>
+             <div className="bg-white border-4 border-purple-300 p-3 rounded-xl w-full mt-2">
+                <Badge text="現在完了進行形(動作)" type="purple" />
+                <div className="font-mono font-black text-slate-800 text-xl bg-purple-50 p-2 rounded-lg border-2 border-purple-200 mt-1 text-center">
+                  <span className="text-purple-600">has been watching</span>
+                </div>
+             </div>
+          </div>
+        );
+        if (page === 3) return (
+          <div className="w-full flex flex-col items-center">
+            <div className="bg-white p-4 rounded-xl border-4 border-slate-300 shadow-sm w-full space-y-4">
+              <div className="text-center">
+                <div className="inline-block bg-blue-100 text-blue-800 font-black px-3 py-1 rounded-full text-sm border-2 border-blue-300 mb-2">使える！ (現在を含む)</div>
+                <div className="font-mono font-black text-lg text-slate-700 bg-slate-50 p-2 rounded border-2 border-slate-200">
+                  lately, recently, since, for, just, now
+                </div>
+              </div>
+              <div className="text-center border-t-4 border-slate-100 pt-3">
+                <div className="inline-block bg-rose-100 text-rose-800 font-black px-3 py-1 rounded-full text-sm border-2 border-rose-300 mb-2 flex items-center justify-center mx-auto w-max"><AlertCircle className="w-4 h-4 mr-1"/>使えない！ (過去の時点)</div>
+                <div className="font-mono font-black text-lg text-slate-400 bg-slate-50 p-2 rounded border-2 border-slate-200 line-through decoration-rose-500 decoration-4">
+                  ~ ago, last ~, yesterday, when ~
+                </div>
+              </div>
+            </div>
+          </div>
+        );
+      };
+
+      const renderText = () => {
+        if (page === 1) return (
+          <>
+            <SectionTitle icon={CheckCircle} color="emerald">A 完了・結果 / 経験</SectionTitle>
+            <p className="font-bold text-slate-700 text-sm mb-2">過去の出来事が<span className="text-emerald-600 font-black">「現在と結びついている」</span>ことを表す。</p>
+            <div className="bg-white p-3 rounded-xl border-4 border-slate-200 shadow-sm space-y-2">
+              <div>
+                <h4 className="font-black text-blue-800 text-lg border-b-2 border-blue-100">■ 完了・結果</h4>
+                <div className="font-mono font-black text-xl text-slate-800 bg-slate-50 p-2 rounded-lg mt-1 border-2 border-slate-200 whitespace-nowrap overflow-x-auto">
+                  I <span className="text-blue-600">have just heard</span> the news.
+                </div>
+                <p className="text-xs text-slate-600 font-bold mt-1">よく使う語：just, already, yet</p>
+              </div>
+              <div className="border-t-4 border-slate-100 pt-2">
+                <h4 className="font-black text-rose-800 text-lg border-b-2 border-rose-100">■ 経験</h4>
+                <div className="font-mono font-black text-xl text-slate-800 bg-slate-50 p-2 rounded-lg mt-1 border-2 border-slate-200 whitespace-nowrap overflow-x-auto">
+                  I <span className="text-rose-600">have met</span> him twice.
+                </div>
+                <p className="text-xs text-slate-600 font-bold mt-1">よく使う語：once, ever, never</p>
+              </div>
+            </div>
+          </>
+        );
+        if (page === 2) return (
+          <>
+            <SectionTitle icon={CheckCircle} color="amber">A 継続 / B 完了進行形</SectionTitle>
+            <div className="bg-white p-3 rounded-xl border-4 border-slate-200 shadow-sm space-y-3">
+              <div>
+                <h4 className="font-black text-amber-800 text-lg border-b-2 border-amber-100">■ 状態の継続</h4>
+                <p className="font-bold text-slate-700 text-sm mb-1"><span className="text-amber-600 font-black">状態動詞</span>(be, live等)を使う。</p>
+                <div className="font-mono font-black text-xl text-slate-800 bg-slate-50 p-2 rounded-lg border-2 border-slate-200 whitespace-nowrap overflow-x-auto">
+                  She <span className="text-amber-600">has lived</span> in Paris <span className="underline">for 3 years</span>.
+                </div>
+              </div>
+              <div className="border-t-4 border-slate-100 pt-2">
+                <h4 className="font-black text-purple-800 text-lg border-b-2 border-purple-100">■ 動作の継続（現在完了進行形）</h4>
+                <p className="font-bold text-slate-700 text-sm mb-1">動作動詞は<span className="text-purple-600 font-black">have been doing</span>にする！</p>
+                <div className="font-mono font-black text-xl text-slate-800 bg-slate-50 p-2 rounded-lg border-2 border-slate-200 whitespace-nowrap overflow-x-auto">
+                  He <span className="text-purple-600">has been watching</span> TV.
+                </div>
+              </div>
+            </div>
+          </>
+        );
+        if (page === 3) return (
+          <>
+            <SectionTitle icon={AlertCircle} color="slate">C 一緒に使える・使えない語句</SectionTitle>
+            <div className="bg-white p-3 rounded-xl border-4 border-slate-200 shadow-sm space-y-3">
+              <div>
+                <h4 className="font-black text-blue-800 text-lg border-b-2 border-blue-100">■ 使える語句 (現在を含む)</h4>
+                <p className="font-bold text-slate-700 text-sm mb-1">過去から現在までの幅を持つ語句。</p>
+                <div className="text-lg font-mono font-black text-slate-800 bg-blue-50 p-2 rounded-lg border-2 border-blue-200">
+                  lately, recently, ever, so far, since, for, just, now
+                </div>
+              </div>
+              <div className="border-t-4 border-slate-100 pt-2">
+                <h4 className="font-black text-rose-800 text-lg border-b-2 border-rose-100">■ 使えない語句 (過去の時点)</h4>
+                <p className="font-bold text-slate-700 text-sm mb-1">現在と切り離された過去の時点を表す語句。</p>
+                <div className="text-lg font-mono font-black text-rose-800 bg-rose-50 p-2 rounded-lg border-2 border-rose-300">
+                  ~ ago, last ~, yesterday, in 2010, When ~?
+                </div>
+              </div>
+            </div>
+          </>
+        );
+      };
+
+      return (
+        <div className="flex flex-col h-full overflow-hidden">
+          <div className="flex space-x-2 mb-2 shrink-0 overflow-x-auto pb-1">
+            {['1.完了・結果/経験', '2.継続/進行形', '3.語句の注意'].map((title, i) => (
+              <button key={i} onClick={() => setPage(i + 1)}
+                className={`whitespace-nowrap px-3 py-1.5 rounded-lg font-black text-sm transition-all border-4 ${page === i + 1 ? 'bg-blue-700 text-white border-blue-900 shadow-sm' : 'bg-white text-slate-500 border-slate-300'}`}>
+                {title}
+              </button>
+            ))}
+          </div>
+          <div className="flex-1 overflow-hidden">
+             <SplitScreen visual={renderVisual()} text={renderText()} />
+          </div>
+        </div>
+      );
+    };
+
+    const Lesson6Ex = () => (
+      <div className="h-full w-full overflow-y-auto custom-scrollbar pr-2 pb-10 space-y-6">
+        <section className="bg-white p-4 rounded-xl border-4 border-slate-300 shadow-sm">
+          <h3 className="font-black text-xl mb-3 text-blue-900 flex items-center border-b-4 border-slate-100 pb-2">
+            <PenTool className="w-6 h-6 mr-2" /> １ 英文を日本語に直し，用法（ア 完了・結果，イ 経験，ウ 継続）を答えなさい。
+          </h3>
+          <ol className="list-decimal pl-6 space-y-3 font-bold text-slate-800 text-lg">
+            <li>The welcome party has just started.<br/>訳: <InputField width="w-3/4" answer={["歓迎会はちょうど始まったところだ"]} /> 用法: <InputField width="w-16" answer="ア" /></li>
+            <li>I've never seen such a strange animal.<br/>訳: <InputField width="w-3/4" answer={["私はそのような奇妙な動物を一度も見たことがない"]} /> 用法: <InputField width="w-16" answer="イ" /></li>
+            <li>Ken and Jenny have known each other since last year.<br/>訳: <InputField width="w-3/4" answer={["ケンとジェニーは昨年からずっと知り合いだ"]} /> 用法: <InputField width="w-16" answer="ウ" /></li>
+            <li>I haven't finished reading the magazine yet.<br/>訳: <InputField width="w-3/4" answer={["私はまだその雑誌を読み終えていない"]} /> 用法: <InputField width="w-16" answer="ア" /></li>
+          </ol>
+        </section>
+
+        <section className="bg-white p-4 rounded-xl border-4 border-slate-300 shadow-sm">
+          <h3 className="font-black text-xl mb-3 text-blue-900 flex items-center border-b-4 border-slate-100 pb-2">
+            <PenTool className="w-6 h-6 mr-2" /> ２ 日本語に合うように，(　)に適切な語を入れなさい。
+          </h3>
+          <ol className="list-decimal pl-6 space-y-3 font-bold text-slate-800 text-lg">
+            <li>昨夜からずっと雨が降っている。<br/>It <InputField answer="has been raining" /> since last night.</li>
+            <li>その市バスは今まで一度も遅れたことがない。<br/>The city bus <InputField answer="has never been" /> late.</li>
+            <li>彼女は自分の部屋で今朝からずっと勉強し続けている。<br/>She <InputField answer="has been studying" /> in her room since this morning.</li>
+            <li>私は５年間ずっと京都で暮らしています。<br/>I <InputField answer="have lived" /> in Kyoto <InputField width="w-20" answer="for" /> five years.</li>
+          </ol>
+        </section>
+
+        <section className="bg-white p-4 rounded-xl border-4 border-slate-300 shadow-sm">
+          <h3 className="font-black text-xl mb-3 text-blue-900 flex items-center border-b-4 border-slate-100 pb-2">
+            <PenTool className="w-6 h-6 mr-2" /> ３ 下線部が正しければ○，間違っている場合は正しい語句を書きなさい。
+          </h3>
+          <ol className="list-decimal pl-6 space-y-3 font-bold text-slate-800 text-lg">
+            <li>I <span className="underline decoration-rose-400">have visited</span> Nagasaki last year. <InputField width="w-32" answer="visited" /></li>
+            <li>My father <span className="underline decoration-rose-400">has been</span> tired lately. <InputField width="w-32" answer="○" /></li>
+            <li>Where <span className="underline decoration-rose-400">was</span> Mr. Tamura since yesterday? <InputField width="w-64" answer="has Mr. Tamura been" /></li>
+            <li><span className="underline decoration-rose-400">Have you lived</span> in Brazil when you were a child? <InputField width="w-48" answer="Did you live" /></li>
+            <li>Internet shopping <span className="underline decoration-rose-400">has been</span> popular recently. <InputField width="w-32" answer="○" /></li>
+          </ol>
+        </section>
+      </div>
+    );
+
+    const Lesson7Exp = () => {
+      const [page, setPage] = useState(1);
+
+      const renderVisual = () => {
+        if (page === 1) return (
+          <div className="w-full flex flex-col items-center">
+            <div className="w-full text-center text-rose-800 font-black text-sm bg-rose-100 rounded-lg p-2 border-2 border-rose-300 mb-2">
+              過去完了 ＝ 過去より<span className="text-lg">さらに過去！</span>
+            </div>
+            <TimelineGraphic highlight="past" type="perfect" past="ある時" present="現在" future="" />
+            <div className="bg-white border-4 border-slate-300 p-3 rounded-xl mt-4 w-full text-center">
+               <h4 className="font-black text-slate-800 text-lg border-b-2 border-slate-200 pb-1 mb-2">過去完了形の形</h4>
+               <div className="flex items-center justify-center space-x-2">
+                 <span className="font-black text-2xl text-rose-600 font-mono">had</span>
+                 <span className="font-black text-2xl text-slate-400">+</span>
+                 <span className="font-black text-2xl text-rose-600 font-mono">V(p.p.)</span>
+              </div>
+            </div>
+          </div>
+        );
+        if (page === 2) return (
+           <div className="w-full flex flex-col items-center">
+            <TimelineGraphic highlight="past" type="past_perfect_point" past="出来事B(聞いた)" present="" future="" />
+            <div className="text-sm text-rose-600 font-black text-left w-full pl-4 mb-2">↑ 出来事A(帰った) [さらに過去]</div>
+            <div className="bg-white border-4 border-purple-300 p-3 rounded-xl w-full">
+              <p className="text-sm font-bold text-slate-700 mb-2">起きた順番と<span className="text-rose-600 font-black">逆に言う時</span>、先の方を大過去にする。</p>
+              <div className="flex flex-col space-y-1">
+                <div className="bg-slate-50 p-1.5 rounded-lg border-2 border-slate-200 flex items-center">
+                   <div className="w-6 h-6 rounded-full bg-rose-200 text-rose-800 border-2 border-rose-400 font-black flex items-center justify-center mr-2 text-xs">1</div>
+                   <span className="font-bold text-sm">Fredが帰った (had returned)</span>
+                </div>
+                <div className="flex justify-center"><ArrowRight className="w-4 h-4 text-slate-400 transform rotate-90" /></div>
+                <div className="bg-slate-50 p-1.5 rounded-lg border-2 border-slate-200 flex items-center">
+                   <div className="w-6 h-6 rounded-full bg-blue-200 text-blue-800 border-2 border-blue-400 font-black flex items-center justify-center mr-2 text-xs">2</div>
+                   <span className="font-bold text-sm">それを聞いた (heard)</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        );
+        if (page === 3) return (
+          <div className="w-full flex flex-col items-center">
+             <div className="w-full text-center text-amber-800 font-black text-sm bg-amber-100 rounded-lg p-2 border-2 border-amber-300 mb-2">
+              未来完了 ＝ 現在完了を「未来へずらす」
+            </div>
+            <TimelineGraphic highlight="future" type="perfect" past="" present="現在" future="未来のある時" />
+            <div className="bg-white border-4 border-amber-300 p-3 rounded-xl mt-4 w-full text-center">
+               <h4 className="font-black text-amber-900 text-lg border-b-2 border-amber-200 pb-1 mb-2">未来完了形の形</h4>
+               <div className="flex items-center justify-center space-x-1">
+                 <span className="font-black text-xl text-amber-700 font-mono">will have</span>
+                 <span className="font-black text-xl text-slate-400">+</span>
+                 <span className="font-black text-xl text-amber-700 font-mono">V(p.p.)</span>
+              </div>
+            </div>
+          </div>
+        );
+      };
+
+      const renderText = () => {
+        if (page === 1) return (
+          <>
+            <SectionTitle icon={History} color="rose">A 過去完了形 / B 進行形</SectionTitle>
+            <p className="font-bold text-slate-700 text-sm mb-2">現在完了形の時間軸を<span className="text-rose-600 font-black">過去へずらした</span>イメージ。</p>
+            <div className="bg-white p-3 rounded-xl border-4 border-slate-200 shadow-sm space-y-3">
+              <div>
+                <h4 className="font-black text-rose-800 text-lg border-b-2 border-rose-100">■ 過去完了形 (完了・経験・継続)</h4>
+                <div className="font-mono font-black text-xl text-slate-800 bg-slate-50 p-2 rounded-lg mt-1 border-2 border-slate-200 whitespace-nowrap overflow-x-auto">
+                  The party <span className="text-rose-600">had already started</span> when we arrived.
+                </div>
+              </div>
+              <div className="border-t-4 border-slate-100 pt-2">
+                <h4 className="font-black text-purple-800 text-lg border-b-2 border-purple-100">■ 過去完了進行形 (動作の継続)</h4>
+                <div className="font-mono font-black text-xl text-slate-800 bg-slate-50 p-2 rounded-lg mt-1 border-2 border-slate-200 whitespace-nowrap overflow-x-auto">
+                  We <span className="text-purple-600">had been playing</span> soccer for an hour...
+                </div>
+              </div>
+            </div>
+          </>
+        );
+        if (page === 2) return (
+          <>
+            <SectionTitle icon={Clock} color="purple">C 大過去</SectionTitle>
+            <p className="font-bold text-slate-700 text-sm mb-2">過去の出来事の<span className="text-purple-700 font-black">時間的な前後関係</span>を表す。</p>
+            <div className="bg-white p-3 rounded-xl border-4 border-slate-200 shadow-sm space-y-3">
+              <div>
+                <p className="font-bold text-slate-700 text-sm">起きた順序と逆に述べる時、「先に起こった出来事」を過去完了形にして前後関係をハッキリさせる。</p>
+                <div className="font-mono font-black text-xl text-slate-800 bg-slate-50 p-2 rounded-lg border-2 border-slate-200 mt-2 whitespace-nowrap overflow-x-auto">
+                  I heard that Fred <span className="text-rose-600">had returned</span> to Canada.
+                </div>
+              </div>
+              <div className="bg-slate-100 p-2 rounded-xl border-4 border-slate-300">
+                <p className="text-sm font-bold text-slate-600">※ before/afterなどで順序が明らかな場合は過去形でOK。</p>
+              </div>
+            </div>
+          </>
+        );
+        if (page === 3) return (
+          <>
+            <SectionTitle icon={Sunrise} color="amber">D 未来完了形</SectionTitle>
+            <p className="font-bold text-slate-700 text-sm mb-2">現在完了形の時間軸を<span className="text-amber-600 font-black">未来へずらした</span>イメージ。</p>
+            <div className="bg-white p-3 rounded-xl border-4 border-slate-200 shadow-sm space-y-3">
+              <div>
+                <h4 className="font-black text-amber-800 text-lg border-b-2 border-amber-100">■ 未来完了形 (完了・経験・継続)</h4>
+                <p className="font-bold text-slate-700 text-sm mb-1">未来のある時点までに「〜してしまっているだろう」</p>
+                <div className="font-mono font-black text-xl text-slate-800 bg-slate-50 p-2 rounded-lg border-2 border-slate-200 whitespace-nowrap overflow-x-auto">
+                  The party <span className="text-amber-600">will have started</span> by the time we arrive.
+                </div>
+              </div>
+              <div className="bg-amber-50 p-2 rounded-xl border-4 border-amber-200">
+                 <p className="text-sm font-bold text-slate-700">よく使う語句：by tomorrow, by the time S+V など</p>
+              </div>
+            </div>
+          </>
+        );
+      };
+
+      return (
+        <div className="flex flex-col h-full overflow-hidden">
+          <div className="flex space-x-2 mb-2 shrink-0 overflow-x-auto pb-1">
+            {['1.過去完了/進行形', '2.大過去', '3.未来完了形'].map((title, i) => (
+              <button key={i} onClick={() => setPage(i + 1)}
+                className={`whitespace-nowrap px-3 py-1.5 rounded-lg font-black text-sm transition-all border-4 ${page === i + 1 ? 'bg-blue-700 text-white border-blue-900 shadow-sm' : 'bg-white text-slate-500 border-slate-300'}`}>
+                {title}
+              </button>
+            ))}
+          </div>
+          <div className="flex-1 overflow-hidden">
+             <SplitScreen visual={renderVisual()} text={renderText()} />
+          </div>
+        </div>
+      );
+    };
+
+    const Lesson7Ex = () => (
+      <div className="h-full w-full overflow-y-auto custom-scrollbar pr-2 pb-10 space-y-6">
+        <section className="bg-white p-4 rounded-xl border-4 border-slate-300 shadow-sm">
+          <h3 className="font-black text-xl mb-3 text-blue-900 flex items-center border-b-4 border-slate-100 pb-2">
+            <PenTool className="w-6 h-6 mr-2" /> １ 日本語に合うように，英文を完成させなさい。
+          </h3>
+          <ol className="list-decimal pl-6 space-y-3 font-bold text-slate-800 text-lg">
+            <li>私が謝るまで，彼女はずっと私に腹を立てていた。<br/>She <InputField answer="had been" /> angry with me until I apologized to her.</li>
+            <li>彼女が私に電話をくれた時，私はちょうど帰宅したところだった。<br/>When she called me, I <InputField answer="had just returned" /> home.</li>
+            <li>校長先生とは，学校のパーティーでお話しするまで一度もお会いしたことがありませんでした。<br/>I <InputField answer="had never met" /> the principal until I spoke with him at the school party.</li>
+            <li>彼女は15歳になるまで，ずっとカナダに住んでいた。<br/>She <InputField answer="had lived" /> in Canada until she turned fifteen.</li>
+          </ol>
+        </section>
+
+        <section className="bg-white p-4 rounded-xl border-4 border-slate-300 shadow-sm">
+          <h3 className="font-black text-xl mb-3 text-blue-900 flex items-center border-b-4 border-slate-100 pb-2">
+            <PenTool className="w-6 h-6 mr-2" /> ２ （　）内の語句を並べかえて，英文を完成させなさい。
+          </h3>
+          <ol className="list-decimal pl-6 space-y-3 font-bold text-slate-800 text-lg">
+            <li>Before I introduced him to Lisa, ( her / already / with / talked / he / had ).<br/><InputField width="w-full" answer="he had already talked with her" /></li>
+            <li>Mao ( one hour / sleeping / had / for / been ) when her mother came in her room.<br/><InputField width="w-full" answer="had been sleeping for one hour" /></li>
+            <li>Takashi ( until / done / never / volunteer work / had ) he entered high school.<br/><InputField width="w-full" answer="had never done volunteer work until" /></li>
+            <li>( it / before / stopped / had / raining ) you arrived at the station?<br/><InputField width="w-full" answer="Had it stopped raining before" /></li>
+          </ol>
+        </section>
+
+        <section className="bg-white p-4 rounded-xl border-4 border-slate-300 shadow-sm">
+          <h3 className="font-black text-xl mb-3 text-blue-900 flex items-center border-b-4 border-slate-100 pb-2">
+            <PenTool className="w-6 h-6 mr-2" /> ３ （　）内から適切なものを選びなさい。
+          </h3>
+          <ol className="list-decimal pl-6 space-y-3 font-bold text-slate-800 text-lg">
+            <li>You ( receive / will have received / have received ) the letter by tomorrow. <InputField width="w-48" answer="will have received" /></li>
+            <li>I remembered I ( see / have seen / had seen ) the woman in the train a week before. <InputField width="w-32" answer="had seen" /></li>
+            <li>I ( looked / have been looking / had been looking ) for you for one hour when you appeared. <InputField width="w-48" answer="had been looking" /></li>
+            <li>I ( have read / had read / will have read ) the book five times if I read it one more time. <InputField width="w-48" answer="will have read" /></li>
+          </ol>
+        </section>
+      </div>
+    );
+
+    // --- Main App Component ---
+
+    const LESSONS = [
+      { id: 'l4', title: 'Lesson 4', subtitle: '時制①', icon: Clock, Exp: Lesson4Exp, Ex: Lesson4Ex },
+      { id: 'l5', title: 'Lesson 5', subtitle: '時制②', icon: FastForward, Exp: Lesson5Exp, Ex: Lesson5Ex },
+      { id: 'l6', title: 'Lesson 6', subtitle: '完了形①', icon: CheckCircle, Exp: Lesson6Exp, Ex: Lesson6Ex },
+      { id: 'l7', title: 'Lesson 7', subtitle: '完了形②', icon: History, Exp: Lesson7Exp, Ex: Lesson7Ex }
+    ];
+
+    const App = () => {
+      const [currentLessonId, setCurrentLessonId] = useState('l4');
+      const [activeTab, setActiveTab] = useState('exp');
+
+      const currentLesson = LESSONS.find(l => l.id === currentLessonId);
+
+      const handleLessonChange = (id) => {
+        setCurrentLessonId(id);
+      };
+
+      return (
+        <div className="flex h-screen bg-slate-100 font-sans text-slate-900 overflow-hidden w-screen">
+          
+          {/* Sidebar - 極小化 */}
+          <aside className="w-40 md:w-48 bg-white shadow-xl flex flex-col z-20 border-r-4 border-slate-200 shrink-0">
+            <div className="p-3 border-b-4 border-slate-200 bg-white">
+              <h1 className="text-xl font-black text-blue-900 tracking-tight font-rounded leading-tight">
+                English<br/>Grammar
+              </h1>
+            </div>
+            <nav className="flex-1 overflow-y-auto py-2 px-2 custom-scrollbar">
+              <ul className="space-y-1.5">
+                {LESSONS.map(lesson => (
+                  <li key={lesson.id}>
+                    <button
+                      onClick={() => handleLessonChange(lesson.id)}
+                      className={`w-full text-left px-2 py-2 rounded-xl transition-all duration-200 flex flex-col group border-4 ${
+                        currentLessonId === lesson.id 
+                          ? 'bg-blue-700 text-white border-blue-900 shadow-sm transform scale-[1.02]' 
+                          : 'bg-white text-slate-700 border-slate-300 hover:bg-blue-50'
+                      }`}
+                    >
+                      <span className={`text-[10px] font-black uppercase tracking-wider mb-0.5 flex items-center ${currentLessonId === lesson.id ? 'text-blue-200' : 'text-slate-400'}`}>
+                        <lesson.icon className="w-3 h-3 mr-1" />
+                        {lesson.title}
+                      </span>
+                      <span className="font-black text-sm font-rounded leading-tight">{lesson.subtitle}</span>
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            </nav>
+          </aside>
+
+          {/* Main Content */}
+          <main className="flex-1 flex flex-col min-w-0 overflow-hidden relative bg-slate-200 h-full">
+            <div className="flex-1 p-2 md:p-3 relative h-full flex flex-col">
+              <div className="w-full bg-white md:rounded-xl shadow-xl border-4 border-slate-300 overflow-hidden flex-1 flex flex-col h-full">
+                
+                {/* Header & Tabs */}
+                <div className="border-b-4 border-slate-300 bg-white shrink-0">
+                  <div className="px-4 py-2 bg-slate-50 flex items-center">
+                    <span className="bg-blue-200 border-4 border-blue-400 text-blue-900 px-3 py-0.5 rounded-lg text-lg mr-3 shadow-sm font-black">{currentLesson.title}</span>
+                    <h2 className="text-2xl font-black text-slate-900 font-rounded">
+                      {currentLesson.subtitle}
+                    </h2>
+                  </div>
+                  
+                  <div className="flex px-4 space-x-6 mt-0 bg-white border-t-4 border-slate-200">
+                    <button
+                      onClick={() => setActiveTab('exp')}
+                      className={`py-2 px-3 font-black flex items-center border-b-[6px] transition-all duration-300 text-lg ${
+                        activeTab === 'exp' ? 'border-blue-700 text-blue-900 bg-blue-50' : 'border-transparent text-slate-500 hover:text-slate-800'
+                      }`}
+                    >
+                      <BookOpen className={`w-5 h-5 mr-1.5 ${activeTab === 'exp' ? 'text-blue-700' : 'opacity-70'}`} />
+                      解説を読む
+                    </button>
+                    <button
+                      onClick={() => currentLesson.Ex && setActiveTab('ex')}
+                      disabled={!currentLesson.Ex}
+                      className={`py-2 px-3 font-black flex items-center border-b-[6px] transition-all duration-300 text-lg ${
+                        !currentLesson.Ex ? 'opacity-30 cursor-not-allowed' :
+                        activeTab === 'ex' ? 'border-emerald-700 text-emerald-900 bg-emerald-50' : 'border-transparent text-slate-500 hover:text-slate-800'
+                      }`}
+                    >
+                      <PenTool className={`w-5 h-5 mr-1.5 ${activeTab === 'ex' ? 'text-emerald-700' : 'opacity-70'}`} />
+                      Mission (問題)
+                    </button>
+                  </div>
+                </div>
+
+                {/* Content Area */}
+                <div className="p-3 flex-1 bg-white overflow-hidden h-full">
+                  {activeTab === 'exp' ? (
+                    <div className="animate-slide-left h-full">
+                      <currentLesson.Exp />
+                    </div>
+                  ) : (
+                    <div className="animate-slide-right h-full">
+                      <currentLesson.Ex />
+                    </div>
+                  )}
+                </div>
+
+              </div>
+            </div>
+          </main>
+        </div>
+      );
+    }
+
+    const root = ReactDOM.createRoot(document.getElementById('root'));
+    root.render(<App />);
+  </script>
+</body>
+</html>
